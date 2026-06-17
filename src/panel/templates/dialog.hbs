@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size);
+      color: var(--vscode-foreground);
+      padding: 20px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9em;
+      margin-bottom: 3px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 5px 8px;
+      border: 1px solid var(--vscode-input-border);
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size);
+      border-radius: 3px;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 50px;
+    }
+
+    .error {
+      color: var(--vscode-errorForeground, #f14c4c);
+      font-size: 0.85em;
+      margin-top: 3px;
+      display: block;
+    }
+
+    .desc-row {
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .desc-row textarea {
+      flex: 1;
+    }
+
+    .tag-icon {
+      cursor: pointer;
+      font-size: 0.85em;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .tag-icon:hover {
+      opacity: 0.7;
+    }
+
+    .source-badge {
+      display: inline-block;
+      font-size: 0.7em;
+      background: transparent;
+      color: var(--vscode-badge-foreground);
+      border: 1px solid var(--vscode-badge-foreground);
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .input-row input {
+      flex: 1;
+    }
+
+    .translate-btn {
+      display: inline-block;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      cursor: pointer;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 0.7em;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .translate-btn:hover {
+      opacity: 0.8;
+    }
+
+    .translate-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+      position: sticky;
+      bottom: 0;
+      background: var(--vscode-editor-background);
+      padding: 12px 0 0;
+    }
+
+    .actions button {
+      border: none;
+      cursor: pointer;
+      padding: 6px 14px;
+      font-size: inherit;
+      border-radius: 3px;
+    }
+
+    .btn-primary {
+      color: var(--vscode-button-foreground);
+      background: var(--vscode-button-background);
+    }
+
+    .btn-primary:hover {
+      background: var(--vscode-button-hoverBackground);
+    }
+
+    .btn-secondary {
+      color: var(--vscode-button-secondaryForeground);
+      background: var(--vscode-button-secondaryBackground);
+    }
+
+    .btn-secondary:hover {
+      background: var(--vscode-button-secondaryHoverBackground);
+    }
+  </style>
+</head>
+
+<body>
+  {{#if showKey}}
+  <div class="field">
+    <label for="key">Key</label>
+    <input id="key" value="{{key}}" placeholder="Enter translation key">
+    <span class="error" id="error-key"></span>
+  </div>
+  {{else}}
+  <h2>{{title}}</h2>
+  {{/if}}
+  {{#each fields}}
+  <div class="field{{#if @first}} source-field{{/if}}" data-locale="{{locale}}">
+    <label for="field-{{@index}}">
+      {{label}}{{#if @first}}<span class="source-badge">source</span>{{else}}<button class="translate-btn" data-translate="{{locale}}" onclick="translateField('{{locale}}')">Translate</button>{{/if}}
+    </label>
+    <div class="input-row">
+      <input id="field-{{@index}}" value="{{value}}" placeholder="{{placeholder}}"{{#if @first}} data-source="true"{{/if}}>
+    </div>
+    <span class="error" id="error-field-{{@index}}"></span>
+  </div>
+  {{/each}}
+  <div class="field">
+    <label for="desc">Description <span class="tag-icon" id="tagIcon" title="Browse tags">☰</span></label>
+    <div class="desc-row">
+      <textarea id="desc" placeholder="Optional description">{{description}}</textarea>
+    </div>
+    <span class="error" id="error-desc"></span>
+  </div>
+  <div class="actions">
+    <button class="btn-secondary" onclick="cancel()">Cancel</button>
+    <button class="btn-primary" onclick="save()">Save</button>
+  </div>
+  <script>
+    const vscode = acquireVsCodeApi();
+
+    function clearErrors() {
+      document.querySelectorAll('.error').forEach((e) => e.textContent = '');
+    }
+
+    function save() {
+      clearErrors();
+      let valid = true;
+      const key = {{#if showKey}}document.getElementById('key').value{{else}}'{{key}}'{{/if}};
+      if ({{#if showKey}}!key.trim(){{else}}false{{/if}}) {
+        document.getElementById('error-key').textContent = 'Key is required';
+        valid = false;
+      }
+      const desc = document.getElementById('desc').value;
+      if (!desc.trim()) {
+        document.getElementById('error-desc').textContent = 'Description is required';
+        valid = false;
+      }
+      const values = {};
+      {{#each fields}}
+      const val{{@index}} = document.getElementById('field-{{@index}}').value;
+      if (!val{{@index}}.trim()) {
+        document.getElementById('error-field-{{@index}}').textContent = 'Value is required';
+        valid = false;
+      }
+      values['{{locale}}'] = val{{@index}};
+      {{/each}}
+      if (!valid) return;
+      vscode.postMessage({
+        type: 'save',
+        key,
+        values,
+        description: desc,
+      });
+    }
+
+    function cancel() {
+      vscode.postMessage({ type: 'cancel' });
+    }
+
+    function translateField(targetLocale) {
+      const sourceInput = document.querySelector('[data-source]');
+      if (!sourceInput) return;
+      const text = sourceInput.value.trim();
+      if (!text) return;
+      const sourceLocale = sourceInput.closest('.field').dataset.locale;
+      const btn = document.querySelector(`[data-translate="${targetLocale}"]`);
+      if (btn) btn.disabled = true;
+      vscode.postMessage({
+        type: 'translate',
+        text,
+        sourceLocale,
+        targetLocales: [targetLocale],
+      });
+    }
+
+    document.getElementById('tagIcon').addEventListener('click', () => {
+      vscode.postMessage({ type: 'pickTag' });
+    });
+
+    window.addEventListener('message', (event) => {
+      if (event.data.type === 'setDesc') {
+        const el = document.getElementById('desc');
+        const tags = el.value.split(',').map((t) => t.trim()).filter(Boolean);
+        const picked = event.data.value;
+        if (!tags.includes(picked)) {
+          el.value = tags.length ? [...tags, picked].join(', ') : picked;
+        }
+        el.focus();
+      } else if (event.data.type === 'translateResult') {
+        const results = event.data.results;
+        for (const [locale, text] of Object.entries(results)) {
+          const field = document.querySelector(`.field[data-locale="${locale}"]`);
+          if (field) {
+            const input = field.querySelector('input');
+            if (input) input.value = text;
+          }
+          const btn = document.querySelector(`[data-translate="${locale}"]`);
+          if (btn) btn.disabled = false;
+        }
+      }
+    });
+  </script>
+</body>
+
+</html>

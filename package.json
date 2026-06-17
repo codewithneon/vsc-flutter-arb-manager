@@ -1,0 +1,158 @@
+{
+  "publisher": "codewithneon",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/codewithneon/vsc-flutter-arb-manager.git"
+  },
+  "name": "flutter-arb-manager",
+  "displayName": "Flutter ARB Manager",
+  "description": "Simple arb translate generator specialy for flutter localization",
+  "icon": "icons/logo.png",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.120.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:pubspec.yaml",
+    "onLanguage:dart"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "flutter-arb-manager.setDirectory",
+        "title": "Set ARB directory"
+      },
+      {
+        "command": "flutter-arb-manager.setLocales",
+        "title": "Set supported languages"
+      },
+      {
+        "command": "flutter-arb-manager.setCurrent",
+        "title": "Set source language"
+      },
+      {
+        "command": "flutter-arb-manager.addKey",
+        "title": "Add translation key",
+        "icon": "$(plus)"
+      },
+      {
+        "command": "flutter-arb-manager.search",
+        "title": "Search translations",
+        "icon": "$(search)"
+      },
+      {
+        "command": "flutter-arb-manager.sync",
+        "title": "Generate Flutter localizations",
+        "icon": "$(sync)"
+      }
+    ],
+    "configuration": {
+      "title": "ARB Manager",
+      "properties": {
+        "flutter-arb-manager.directory": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the folder containing .arb files, relative to workspace root. Must be configured per project."
+        },
+        "flutter-arb-manager.current": {
+          "type": "string",
+          "default": "en",
+          "description": "Source language for ARB translation (e.g. en, bn)."
+        },
+        "flutter-arb-manager.locales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "List of supported languages for ARB translation."
+        },
+        "flutter-arb-manager.translationProvider": {
+          "type": "string",
+          "default": "google",
+          "enum": [
+            "libre",
+            "google",
+            "deepl"
+          ],
+          "description": "Translation provider to use for auto-translate."
+        },
+        "flutter-arb-manager.libreTranslateUrl": {
+          "type": "string",
+          "default": "https://libretranslate.com",
+          "description": "Base URL for LibreTranslate instance. Change to a self-hosted URL if needed."
+        },
+        "flutter-arb-manager.deeplApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for DeepL API (Free or Pro). Required when provider is 'deepl'."
+        }
+      }
+    },
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "flutter-arb-manager",
+          "title": "ARB Manager",
+          "icon": "icons/arb.svg"
+        }
+      ]
+    },
+    "views": {
+      "flutter-arb-manager": [
+        {
+          "type": "webview",
+          "id": "flutter-arb-manager.arbPanel",
+          "name": "ARB Files",
+          "icon": "icons/arb.svg",
+          "when": "flutter-arb-manager:isFlutterProject"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "flutter-arb-manager.search",
+          "when": "flutter-arb-manager:isFlutterProject && view == flutter-arb-manager.arbPanel",
+          "group": "navigation@1"
+        },
+        {
+          "command": "flutter-arb-manager.addKey",
+          "when": "flutter-arb-manager:isFlutterProject && view == flutter-arb-manager.arbPanel",
+          "group": "navigation@2"
+        },
+        {
+          "command": "flutter-arb-manager.sync",
+          "when": "flutter-arb-manager:isFlutterProject && view == flutter-arb-manager.arbPanel",
+          "group": "navigation@3"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.19.21",
+    "@types/vscode": "^1.120.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.39.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.56.1"
+  },
+  "dependencies": {
+    "handlebars": "^4.7.9",
+    "vyuha": "^0.1.3"
+  }
+}
